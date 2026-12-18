@@ -31,6 +31,8 @@ function renderAuthMode() {
     ? 'Your transactions stay private to your account.'
     : 'Takes a few seconds. No card, no email confirmation.';
   $('#auth-submit').textContent = isLogin ? 'Sign in' : 'Create account';
+  $('#guest-login').hidden = !isLogin;
+  $('#guest-note').hidden = !isLogin;
   $('#name-field').hidden = isLogin;
   $('#currency-field').hidden = isLogin;
   $('#auth-switch-text').textContent = isLogin ? 'New here?' : 'Already have an account?';
@@ -43,6 +45,12 @@ function renderAuthMode() {
 $('#auth-switch').addEventListener('click', () => {
   authMode = authMode === 'login' ? 'register' : 'login';
   renderAuthMode();
+});
+
+$('#guest-login').addEventListener('click', () => {
+  $('#auth-email').value = 'demo@ledger.test';
+  $('#auth-password').value = 'demo12345';
+  authForm.requestSubmit();
 });
 
 authForm.addEventListener('submit', async (event) => {

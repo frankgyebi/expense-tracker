@@ -141,7 +141,10 @@ with the arrows, and let a budget go over 100 % to see the red state.
 
 ## Deployment
 
-1. Provision MongoDB (Atlas free tier works) and copy the SRV connection string.
-2. Set `NODE_ENV=production`, `MONGODB_URI`, a strong `JWT_SECRET`, and `COOKIE_SECURE=1`.
-3. `npm ci --omit=dev && npm start` behind a TLS-terminating proxy, or deploy to Render/Railway/Fly.io
-   with the same variables. The process serves both the API and the static frontend on one port.
+### Render
+
+1. Create a MongoDB Atlas cluster and allow network access from Render (or use `0.0.0.0/0` if your Atlas plan does not support private networking). Create a database user and copy the `mongodb+srv://` connection string.
+2. In Render, create a Blueprint from this repository and provide `MONGODB_URI` when prompted. The Blueprint generates `JWT_SECRET` and sets production cookie settings.
+3. After the first deployment, run `npm run seed` once from the service shell to create the guest demo account and sample data. The seed script replaces only that demo account's data when rerun.
+
+The Render service serves the frontend and API on the same origin. The free web service may spin down after inactivity. For other hosts, run `npm ci --omit=dev && npm start` with `NODE_ENV=production`, `MONGODB_URI`, a strong `JWT_SECRET`, and `COOKIE_SECURE=1`.
