@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Track income and expenses, set budgets and see where your money goes." />
+  <meta name="color-scheme" content="light" />
+  <title>Ledger — Expense Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b1b2b'/><text y='70' x='50' text-anchor='middle' font-size='56' font-family='sans-serif' font-weight='bold' fill='%236ee7bd'>L</text></svg>" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- ============================ AUTH ============================ -->
+  <section id="auth-view" class="auth" hidden>
+    <div class="auth__card">
+      <div class="auth__brand">
+        <div class="logo-mark" aria-hidden="true">L</div>
+        <div>
+          <h1 class="auth__title">Ledger</h1>
+          <p class="hint" style="margin:0">Personal expense tracker</p>
+        </div>
+      </div>
+
+      <h2 id="auth-heading" style="font-size:1.05rem">Sign in to your account</h2>
+      <p class="auth__sub" id="auth-subheading">Your transactions stay private to your account.</p>
+
+      <div id="auth-error" class="banner" role="alert" hidden></div>
+
+      <form id="auth-form" novalidate>
+        <div class="field" id="name-field" hidden>
+          <label for="auth-name">Full name</label>
+          <input class="input" id="auth-name" name="name" autocomplete="name" />
+          <p class="field__error" data-error-for="name"></p>
+        </div>
+        <div class="field">
+          <label for="auth-email">Email address</label>
+          <input class="input" id="auth-email" name="email" type="email" autocomplete="email" required />
+          <p class="field__error" data-error-for="email"></p>
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input class="input" id="auth-password" name="password" type="password" autocomplete="current-password" required />
+          <p class="field__error" data-error-for="password"></p>
+        </div>
+        <div class="field" id="currency-field" hidden>
+          <label for="auth-currency">Currency code</label>
+          <input class="input" id="auth-currency" name="currency" value="GHS" maxlength="3" style="text-transform:uppercase" />
+          <p class="hint">Three letters, e.g. GHS, USD, EUR, NGN.</p>
+        </div>
+        <button class="btn btn--primary btn--block" id="auth-submit" type="submit">Sign in</button>
+      </form>
+
+      <p class="auth__switch">
+        <span id="auth-switch-text">New here?</span>
+        <button type="button" id="auth-switch">Create an account</button>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ APP ============================ -->
+  <div id="app-view" class="app" hidden>
+    <header class="topbar">
+      <div class="topbar__brand">
+        <div class="logo-mark" aria-hidden="true">L</div>
+        <span>Ledger</span>
+      </div>
+
+      <div class="topbar__month">
+        <label class="visually-hidden" for="month-picker">Reporting month</label>
+        <button class="btn btn--ghost btn--sm" id="month-prev" aria-label="Previous month">&#8592;</button>
+        <input class="input" id="month-picker" type="month" style="width:10.5rem" />
+        <button class="btn btn--ghost btn--sm" id="month-next" aria-label="Next month">&#8594;</button>
+      </div>
+
+      <div class="topbar__spacer"></div>
+
+      <button class="btn btn--mint" id="add-transaction">+ <span class="hide-sm">New transaction</span></button>
+      <div class="avatar" id="user-avatar" title="Signed in"></div>
+      <button class="btn btn--ghost btn--sm" id="logout">Sign out</button>
+    </header>
+
+    <main class="main">
+      <div id="global-error" class="banner" role="alert" hidden></div>
+
+      <!-- Summary -->
+      <section class="stats" aria-label="Monthly summary">
+        <article class="card stat stat--income">
+          <div class="stat__label">Income</div>
+          <div class="stat__value num" id="stat-income">—</div>
+          <div class="stat__meta" id="stat-income-meta">this month</div>
+        </article>
+        <article class="card stat stat--expense">
+          <div class="stat__label">Expenses</div>
+          <div class="stat__value num" id="stat-expense">—</div>
+          <div class="stat__meta" id="stat-expense-meta">this month</div>
+        </article>
+        <article class="card stat stat--balance">
+          <div class="stat__label">Net balance</div>
+          <div class="stat__value num" id="stat-balance">—</div>
+          <div class="stat__meta" id="stat-balance-meta">income − expenses</div>
+        </article>
+        <article class="card stat stat--rate">
+          <div class="stat__label">This week</div>
+          <div class="stat__value num" id="stat-week">—</div>
+          <div class="stat__meta" id="stat-week-meta">spent since Monday</div>
+        </article>
+      </section>
+
+      <!-- Charts -->
+      <section class="grid-2">
+        <article class="card">
+          <div class="card__head">
+            <h2 class="card__title">Income vs expenses</h2>
+            <select class="select" id="trend-range" style="width:auto" aria-label="Trend range">
+              <option value="6">Last 6 months</option>
+              <option value="12">Last 12 months</option>
+              <option value="3">Last 3 months</option>
+            </select>
+          </div>
+          <div class="card__body" id="trend-chart" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <div class="card__head"><h2 class="card__title">Spending by category</h2></div>
+          <div class="card__body" id="category-chart" aria-live="polite"></div>
+        </article>
+      </section>
+
+      <div class="grid-main">
+        <!-- Transactions -->
+        <section class="card" aria-labelledby="tx-title">
+          <div class="card__head">
+            <h2 class="card__title" id="tx-title">Transactions</h2>
+            <span class="hint" id="tx-count"></span>
+          </div>
+
+          <div class="card__body" style="border-bottom:1px solid var(--line)">
+            <form class="filters" id="filter-form" role="search">
+              <div class="field search">
+                <label for="f-q">Search</label>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="top:70%">
+                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                </svg>
+                <input class="input" id="f-q" name="q" type="search" placeholder="Note or category…" />
+              </div>
+              <div class="field">
+                <label for="f-type">Type</label>
+                <select class="select" id="f-type" name="type">
+                  <option value="">All</option><option value="income">Income</option><option value="expense">Expense</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-category">Category</label>
+                <select class="select" id="f-category" name="category"><option value="">All</option></select>
+              </div>
+              <div class="field">
+                <label for="f-from">From</label>
+                <input class="input" id="f-from" name="from" type="date" />
+              </div>
+              <div class="field">
+                <label for="f-to">To</label>
+                <input class="input" id="f-to" name="to" type="date" />
+              </div>
+              <button type="button" class="btn" id="filter-reset">Clear</button>
+            </form>
+            <div class="chips" id="active-filters"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="ledger">
+              <caption class="visually-hidden">Transactions, newest first</caption>
+              <thead>
+                <tr>
+                  <th class="sortable" scope="col"><button type="button" data-sort="date">Date <span data-sort-ind="date"></span></button></th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="hide-sm">Note</th>
+                  <th scope="col" class="hide-sm">Method</th>
+                  <th class="right sortable" scope="col"><button type="button" data-sort="amount">Amount <span data-sort-ind="amount"></span></button></th>
+                  <th class="right" scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="tx-body"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <span id="page-info">—</span>
+            <span style="display:flex;gap:.4rem">
+              <button class="btn btn--sm" id="page-prev">Previous</button>
+              <button class="btn btn--sm" id="page-next">Next</button>
+            </span>
+          </div>
+        </section>
+
+        <!-- Budgets -->
+        <section class="card" aria-labelledby="budget-title">
+          <div class="card__head">
+            <h2 class="card__title" id="budget-title">Budgets</h2>
+            <button class="btn btn--sm" id="add-budget">+ Add</button>
+          </div>
+          <div class="card__body" id="budget-list" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Transaction dialog -->
+  <dialog class="modal" id="tx-dialog" aria-labelledby="tx-dialog-title">
+    <form id="tx-form" method="dialog" novalidate>
+      <div class="modal__head">
+        <h2 id="tx-dialog-title" style="font-size:1rem">New transaction</h2>
+        <button class="btn btn--ghost btn--sm" type="button" data-close aria-label="Close">&#10005;</button>
+      </div>
+      <div class="modal__body">
+        <div class="field">
+          <span class="label">Type</span>
+          <div class="segmented">
+            <input type="radio" name="type" id="type-expense" value="expense" checked />
+            <label for="type-expense">Expense</label>
+            <input type="radio" name="type" id="type-income" value="income" />
+            <label for="type-income">Income</label>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="tx-amount">Amount</label>
+            <input class="input num" id="tx-amount" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required />
+            <p class="field__error" data-error-for="amount"></p>
+          </div>
+          <div class="field">
+            <label for="tx-date">Date</label>
+            <input class="input" id="tx-date" name="date" type="date" required />
+            <p class="field__error" data-error-for="date"></p>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="tx-category">Category</label>
+            <input class="input" id="tx-category" name="category" list="category-options" required placeholder="e.g. Groceries" />
+            <datalist id="category-options"></datalist>
+            <p class="field__error" data-error-for="category"></p>
+          </div>
+          <div class="field">
+            <label for="tx-method">Method</label>
+            <select class="select" id="tx-method" name="method">
+              <option value="cash">Cash</option><option value="mobile-money">Mobile money</option>
+              <option value="card">Card</option><option value="bank">Bank transfer</option>
+              <option value="other" selected>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="tx-note">Note <span class="hint">(optional)</span></label>
+          <input class="input" id="tx-note" name="note" maxlength="200" placeholder="What was it for?" />
+          <p class="field__error" data-error-for="note"></p>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn btn--mint" type="submit" id="tx-save">Save transaction</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Budget dialog -->
+  <dialog class="modal" id="budget-dialog" aria-labelledby="budget-dialog-title">
+    <form id="budget-form" method="dialog" novalidate>
+      <div class="modal__head">
+        <h2 id="budget-dialog-title" style="font-size:1rem">Set a budget</h2>
+        <button class="btn btn--ghost btn--sm" type="button" data-close aria-label="Close">&#10005;</button>
+      </div>
+      <div class="modal__body">
+        <div class="field">
+          <label for="b-category">Category</label>
+          <input class="input" id="b-category" name="category" list="category-options" required placeholder="e.g. Transport" />
+          <p class="field__error" data-error-for="category"></p>
+        </div>
+        <div class="field">
+          <label for="b-limit">Monthly limit</label>
+          <input class="input num" id="b-limit" name="limit" type="number" step="0.01" min="0.01" required />
+          <p class="field__error" data-error-for="limit"></p>
+        </div>
+        <div class="field">
+          <label style="display:flex;gap:.5rem;align-items:center;font-size:.9rem;color:var(--ink)">
+            <input type="checkbox" id="b-recurring" checked /> Repeat every month
+          </label>
+          <p class="hint">Uncheck to budget only for the month currently selected.</p>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn btn--mint" type="submit" id="budget-save">Save budget</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
