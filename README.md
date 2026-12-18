@@ -60,6 +60,9 @@ npm run seed       # ~160 transactions across 6 months + 4 budgets
 # sign in with demo@ledger.test / demo12345
 ```
 
+The sign-in screen also has a **Continue as guest** option that uses this shared demo account.
+Run the seed command on the deployed backend first; guest changes are visible to other guests.
+
 ## API
 
 All responses are JSON. Errors use `{ "error": { "message": string, "details"?: [{field, message}] } }`.
